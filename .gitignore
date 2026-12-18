@@ -1,0 +1,23 @@
+cat > .gitignore <<'EOF'
+# Python 缓存
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# 虚拟环境
+.venv/
+venv/
+.project_2/
+
+# 业务数据，不要提交
+vector_db/
+upload/
+data/
+models/
+
+# 配置与日志
+.env
+*.log
+.DS_Store
+EOF
