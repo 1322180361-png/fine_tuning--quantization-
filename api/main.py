@@ -132,10 +132,23 @@ async def deploy(
     model_path: str = Form(...),
     image_name: str = Form(Config.DEFAULT_IMAGE_NAME)
 ):
-    deployer = Deployer()
-    deployer.create_docker_image(model_path, image_name)
-    deployer.generate_api_template("api")
-    return JSONResponse({"message": "模型部署成功", "image_name": image_name})
+    """构建推理镜像；不再向 api/ 目录写模板，避免覆盖平台自身代码"""
+    try:
+        deployer = Deployer()
+        image_id = deployer.create_docker_image(model_path, image_name)
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except RuntimeError as e:
+        # Docker 未启动、构建失败等环境问题
+        logger.exception("镜像构建失败")
+        raise HTTPException(status_code=502, detail=str(e))
+    return JSONResponse({
+        "message": "镜像构建成功",
+        "image_name": image_name,
+        "image_id": image_id
+    })
 
 
 @app.get("/experiments")
