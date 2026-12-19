@@ -20,8 +20,9 @@ import docker
 
 logger = logging.getLogger(__name__)
 
-# Docker 镜像名只允许小写字母、数字以及 . _ - /，且不能以符号开头
+# Docker 镜像名：仓库部分只允许小写字母、数字以及 . _ - /；tag 部分允许大写
 IMAGE_NAME_PATTERN = re.compile(r"^[a-z0-9]+(?:[._/-][a-z0-9]+)*$")
+IMAGE_TAG_PATTERN = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$")
 
 # 判断目录里是否自带 tokenizer（缺省时回退到基础模型）
 TOKENIZER_FILES = (
@@ -220,9 +221,16 @@ class Deployer:
             raise ValueError(
                 "模型目录需包含 config.json（完整模型）或 adapter_config.json（LoRA 适配器）"
             )
-        if not IMAGE_NAME_PATTERN.fullmatch(image_name):
+        name_part, sep, tag_part = image_name.rpartition(":")
+        # 只有冒号出现在最后一段（不是 registry 端口）时才当作 tag
+        if sep and "/" in tag_part:
+            name_part, tag_part = image_name, ""
+        if (
+            not IMAGE_NAME_PATTERN.fullmatch(name_part)
+            or (tag_part and not IMAGE_TAG_PATTERN.fullmatch(tag_part))
+        ):
             raise ValueError(
-                "镜像名只能包含小写字母、数字及 . _ - /，且不能以符号开头"
+                "镜像名需为小写字母、数字及 . _ - /，可附加 :tag（如 qwen-lora:v1）"
             )
 
     @staticmethod
