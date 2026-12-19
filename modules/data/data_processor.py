@@ -109,7 +109,8 @@ class DataProcessor:
 
     def _load_json(self, path: Path) -> list:
         """加载 JSON：支持顶层是数组，也兼容只有一个对象的写法"""
-        with open(path, "r", encoding="utf-8") as f:
+        # utf-8-sig：兼容 Windows 编辑器保存的 BOM 头；无 BOM 的文件同样能正常读取
+        with open(path, "r", encoding="utf-8-sig") as f:
             payload = json.load(f)
         if isinstance(payload, dict):
             payload = [payload]
@@ -122,7 +123,8 @@ class DataProcessor:
         """加载 JSONL：逐行解析，坏行跳过并统计数量，避免静默丢数据"""
         records = []
         bad_lines = 0
-        with open(path, "r", encoding="utf-8") as f:
+        # utf-8-sig：否则带 BOM 的文件首行会被当成坏行丢弃
+        with open(path, "r", encoding="utf-8-sig") as f:
             for line in f:
                 line = line.strip()
                 if not line:
@@ -146,7 +148,12 @@ class DataProcessor:
         用 utf-8-sig 读取：save_data 写出的文件带 BOM，
         若按 utf-8 读，首列名会变成 '\ufeffsystem'，导致 system 字段静默丢失。
         """
-        df = pd.read_csv(path, encoding="utf-8-sig")
+        try:
+            df = pd.read_csv(path, encoding="utf-8-sig")
+        except pd.errors.EmptyDataError:
+            # 兼容历史版本写出的 0 字节空文件，按"空数据集"处理
+            logger.warning(f"CSV 文件为空，返回空数据集: {path}")
+            return []
         records = []
         # to_dict("records") 比 iterrows() 快一个量级
         for row in df.to_dict("records"):
@@ -242,7 +249,13 @@ class DataProcessor:
                 if isinstance(record.get("conversation"), (list, dict)):
                     record["conversation"] = json.dumps(record["conversation"], ensure_ascii=False)
                 records.append(record)
-            pd.DataFrame(records).to_csv(path, index=False, encoding="utf-8-sig")
+            if not records:
+                # 空数据集也必须写出表头，否则落盘后再次读取会触发 EmptyDataError
+                pd.DataFrame(columns=["system", "conversation"]).to_csv(
+                    path, index=False, encoding="utf-8-sig"
+                )
+            else:
+                pd.DataFrame(records).to_csv(path, index=False, encoding="utf-8-sig")
         else:
             raise ValueError(f"不支持的文件格式: {ext}")
 
