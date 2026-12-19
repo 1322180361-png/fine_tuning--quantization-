@@ -1,0 +1,28 @@
+# project_2 依赖清单（已适配 Python 3.14.10 / macOS arm64）
+# 安装：pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
+# 说明：下列版本均提供 cp314 / abi3 / py3-none 预编译包，安装过程无需本地编译
+
+# ---------- 核心依赖 ----------
+accelerate==1.16.0
+transformers==5.27.1
+peft==0.22.0
+bitsandbytes==0.51.0
+torch==2.16.0
+# 说明：macOS（Apple Silicon）直接使用默认 PyPI 轮子即可（CPU/MPS）；
+# 若部署到 Linux + NVIDIA GPU，请按 https://pytorch.org 选择对应 CUDA 版本的索引单独安装 torch，
+# 不要在本机使用 cu118 等 CUDA 源（macOS 无对应轮子）。
+scikit-learn==1.10.0
+pandas==3.1.2
+numpy==2.5.5
+
+# ---------- Web 服务 ----------
+fastapi==0.168.3
+uvicorn==0.58.0
+gradio==6.34.0
+python-multipart==0.0.36
+
+# ---------- 部署工具 ----------
+docker==7.2.0
+
+# ---------- 前端调用 API 所需 ----------
+requests==2.34.2
