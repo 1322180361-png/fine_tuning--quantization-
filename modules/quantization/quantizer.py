@@ -3,6 +3,7 @@
 支持 INT4 / INT8 / FP16 三种精度，使用 bitsandbytes 和 PyTorch 动态量化
 """
 import os
+
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
@@ -100,7 +101,6 @@ if __name__ == "__main__":
     print("量化模块演示：需要提供真实模型路径。")
     q = Quantizer()
     print("支持精度：int4, int8, fp16")
-    import sys
     from pathlib import Path
 
     # 获取根目录
